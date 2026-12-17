@@ -135,11 +135,48 @@ label.btn{display:inline-flex;align-items:center;font-weight:600;min-height:44px
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--em);color:#06140e;font-weight:700;padding:10px 16px;border-radius:6px;z-index:10;display:none}
 details.topic div>p,details.topic li{font-size:15.5px}
 details.topic ul{margin:0 0 .8em;padding-left:1.2em}
+/* top checklist */
+#checklist{background:var(--card);border-bottom:2px solid var(--ink)}
+#checklist h2{font-size:clamp(24px,3.4vw,36px);margin-bottom:.4em}
+.ckbig{font-size:clamp(30px,7vw,54px);font-weight:800;line-height:1.05}
+.ckbig b{color:var(--em)}
+.ckbig small{display:block;font-size:15px;font-weight:600;color:var(--mute);margin-top:4px}
+.bar2.wide{max-width:none;height:14px;margin:12px 0 8px}
+#ckmain p{margin:0;font-size:14px;color:var(--mute);max-width:none}
+#ckmain p b{color:var(--ink)}
+.ckg{font-size:18px;margin:22px 0 8px;display:flex;justify-content:space-between;gap:10px}
+details.ck{border:1px solid var(--line);background:var(--bg);border-radius:4px;margin:6px 0}
+details.ck>summary{cursor:pointer;padding:10px 14px 8px;min-height:44px;list-style:none}
+details.ck>summary::-webkit-details-marker{display:none}
+.ckhead{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.ckhead::before{content:"\25B8";color:var(--mute);flex:none;width:1em}
+.ckhead>span:first-child{flex:1}
+details.ck[open] .ckhead::before{content:"\25BE"}
+.ckn{color:var(--mute);font-weight:600;white-space:nowrap}
+.ckbar{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}
+.ckbar i{display:block;height:100%;background:var(--em);width:0}
+.ckrows{padding:0 14px 8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));column-gap:28px}
+@media(max-width:700px){.ckrows{grid-template-columns:minmax(0,1fr)}}
+.ckrow{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line)}
+.ckrow label{display:flex;align-items:center;gap:10px;flex:1;min-height:44px;cursor:pointer;font-size:15px}
+.ckrow input{width:22px;height:22px;accent-color:var(--em);flex:none}
+.ckrow input:checked+span{color:var(--mute);text-decoration:line-through}
+.ckrow a.go{flex:none;font-size:13px;font-weight:600;padding:10px;color:var(--em);text-decoration:none}
+.hidedone .ckrow.isdone{display:none}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
+
+<section class="band" id="checklist" aria-label="Syllabus checklist">
+<div class="wrap">
+<h2>Syllabus checklist</h2>
+<div id="ckmain" aria-live="polite"></div>
+<div class="btnrow"><button type="button" id="ckdone">Padhe hue chhupao</button><button type="button" id="ckopen">Sab sections kholo</button></div>
+<div id="cklist"></div>
+</div>
+</section>
 
 <header class="band hero">
 <div class="wrap">
@@ -195,7 +232,7 @@ details.topic ul{margin:0 0 .8em;padding-left:1.2em}
 <nav class="top" id="nav" aria-label="Sections">
 <div class="wrap">
 <div class="scroll">
-<a href="#mynotes">Mere notes</a><a href="#c-csharp">C# syllabus</a><a href="#c-aspnet">ASP.NET Core</a><a href="#c-ef">EF Core</a><a href="#c-sql">SQL &amp; SSMS</a><a href="#c-js">JavaScript</a><a href="#c-ng">Angular</a><a href="#c-react">React</a><a href="#c-cloud">Azure, Docker, Git</a><a href="#c-code">Coding round</a><a href="#sansui">Sansui CRM</a><a href="#ehr">EHR</a><a href="#lms">LMS</a><a href="#pos">Coffee OS</a><a href="#work360">Work360</a><a href="#ax">AX Report</a><a href="#web">Websites</a><a href="#kharcha">Kharcha</a><a href="#dotnet">C# / .NET</a><a href="#sql">SQL Server</a><a href="#arch">Architecture</a><a href="#kafka">Kafka</a><a href="#sec">Security</a><a href="#fe">Frontend</a><a href="#ops">DevOps &amp; testing</a><a href="#integ">Integrations</a><a href="#star">STAR stories</a><a href="#hr">HR round</a>
+<a href="#checklist">Checklist</a><a href="#mynotes">Mere notes</a><a href="#c-csharp">C# syllabus</a><a href="#c-aspnet">ASP.NET Core</a><a href="#c-ef">EF Core</a><a href="#c-sql">SQL &amp; SSMS</a><a href="#c-js">JavaScript</a><a href="#c-ng">Angular</a><a href="#c-react">React</a><a href="#c-cloud">Azure, Docker, Git</a><a href="#c-code">Coding round</a><a href="#sansui">Sansui CRM</a><a href="#ehr">EHR</a><a href="#lms">LMS</a><a href="#pos">Coffee OS</a><a href="#work360">Work360</a><a href="#ax">AX Report</a><a href="#web">Websites</a><a href="#kharcha">Kharcha</a><a href="#dotnet">C# / .NET</a><a href="#sql">SQL Server</a><a href="#arch">Architecture</a><a href="#kafka">Kafka</a><a href="#sec">Security</a><a href="#fe">Frontend</a><a href="#ops">DevOps &amp; testing</a><a href="#integ">Integrations</a><a href="#star">STAR stories</a><a href="#hr">HR round</a>
 </div>
 <div class="tools">
 <input id="q" type="search" placeholder="Search: deadlock, JWT, outbox…" aria-label="Search the guide">
@@ -1981,6 +2018,23 @@ var richest = employees.MaxBy(e =&gt; e.Salary);</code></pre></div>
   // search text cached before notes UI is added
   for (const el of $$('main .item')) el.dataset.txt = el.textContent.toLowerCase();
 
+  // ---------- groups, shared "padh liya" state (topic checkbox and checklist stay in sync) ----------
+  const bySec = {};
+  for (const s of studySecs) bySec[s.id] = tracked.filter(el => el.closest('section') === s);
+  const PRJ = ['sansui', 'ehr', 'lms', 'pos', 'work360', 'ax', 'web', 'kharcha'];
+  const grpOf = s => s.id.startsWith('c-') ? 'syl' : PRJ.includes(s.id) ? 'prj' : 'tech';
+  const GROUPS = { syl: 'Syllabus (Part C)', tech: 'Tech stack, STAR aur HR (Part B)', prj: 'Projects (Part A)' };
+  const topicCbs = {}, ckCbs = {}, ckRows = {};
+  const setDone = (k, v) => {
+    if (v) done[k] = 1; else delete done[k];
+    store.set('ip.done', done);
+    document.getElementById(k)?.classList.toggle('done', !!v);
+    if (topicCbs[k]) topicCbs[k].checked = !!v;
+    if (ckCbs[k]) ckCbs[k].checked = !!v;
+    ckRows[k]?.classList.toggle('isdone', !!v);
+    progress();
+  };
+
   // ---------- saving ----------
   const save = (k, text, title, sec) => {
     if (text.trim()) notes[k] = { t: text, at: Date.now(), title, sec };
@@ -2020,6 +2074,7 @@ var richest = employees.MaxBy(e =&gt; e.Salary);</code></pre></div>
     const lab = document.createElement('label');
     const cb = document.createElement('input');
     cb.type = 'checkbox'; cb.id = 'd-' + k; cb.checked = !!done[k];
+    topicCbs[k] = cb;
     lab.append(cb, ' Padh liya');
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -2031,12 +2086,7 @@ var richest = employees.MaxBy(e =&gt; e.Salary);</code></pre></div>
       btn.textContent = ed ? 'Note band karo' : has ? 'Note dekho / badlo' : 'Note likho';
       btn.classList.toggle('has', has);
     };
-    cb.addEventListener('change', () => {
-      if (cb.checked) done[k] = 1; else delete done[k];
-      store.set('ip.done', done);
-      el.classList.toggle('done', cb.checked);
-      progress();
-    });
+    cb.addEventListener('change', () => setDone(k, cb.checked));
     btn.addEventListener('click', () => {
       if (ed) { ed.wrap.remove(); ed = null; label(); return; }
       ed = editor(k, title, secName(sec), box, label);
@@ -2065,15 +2115,23 @@ var richest = employees.MaxBy(e =&gt; e.Salary);</code></pre></div>
   }
 
   const progress = () => {
-    let all = 0, fin = 0;
+    const g = { syl: [0, 0], tech: [0, 0], prj: [0, 0] };
     for (const s of studySecs) {
-      const its = tracked.filter(el => el.closest('section') === s);
+      const its = bySec[s.id];
       const d = its.filter(el => done[el.dataset.k]).length;
-      all += its.length; fin += d;
+      const pct = its.length ? Math.round(d / its.length * 100) : 0;
+      g[grpOf(s)][0] += d; g[grpOf(s)][1] += its.length;
       const p = $(`.prog[data-sec="${s.id}"]`);
-      if (p && its.length) p.innerHTML = `Padh liya: <b>${d}</b> / ${its.length}<div class="bar2"><i style="width:${Math.round(d / its.length * 100)}%"></i></div>`;
+      if (p && its.length) p.innerHTML = `Padh liya: <b>${d}</b> / ${its.length}<div class="bar2"><i style="width:${pct}%"></i></div>`;
+      const c = $(`[data-ckc="${s.id}"]`); if (c) c.textContent = `${d} / ${its.length}`;
+      const b = $(`[data-ckb="${s.id}"]`); if (b) b.style.width = pct + '%';
     }
-    $('#gprog').innerHTML = `Total progress: <b>${fin}</b> / ${all} topics<div class="bar2"><i style="width:${all ? Math.round(fin / all * 100) : 0}%"></i></div>`;
+    for (const k of Object.keys(g)) { const c = $(`[data-ckg="${k}"]`); if (c) c.textContent = `${g[k][0]} / ${g[k][1]}`; }
+    const fin = g.syl[0] + g.tech[0] + g.prj[0], all = g.syl[1] + g.tech[1] + g.prj[1];
+    const pc = (a, b) => b ? Math.round(a / b * 100) : 0;
+    $('#gprog').innerHTML = `Total progress: <b>${fin}</b> / ${all} topics<div class="bar2"><i style="width:${pc(fin, all)}%"></i></div>`;
+    const m = $('#ckmain');
+    if (m) m.innerHTML = `<div class="ckbig"><b>${g.syl[0]}</b> / ${g.syl[1]}<small>syllabus topics padh liye (${pc(g.syl[0], g.syl[1])}%)</small></div><div class="bar2 wide"><i style="width:${pc(g.syl[0], g.syl[1])}%"></i></div><p>Poora guide: <b>${fin}</b> / ${all} &middot; Tech stack: <b>${g.tech[0]}</b> / ${g.tech[1]} &middot; Projects: <b>${g.prj[0]}</b> / ${g.prj[1]}</p>`;
   };
   progress();
 
@@ -2089,6 +2147,51 @@ var richest = employees.MaxBy(e =&gt; e.Salary);</code></pre></div>
     }).join('');
   }
   renderList();
+
+  // ---------- top checklist (built from the topics, so it always matches) ----------
+  {
+    const root = $('#checklist'), list = $('#cklist');
+    let html = '';
+    for (const g of ['syl', 'tech', 'prj']) {
+      const secsIn = studySecs.filter(s => grpOf(s) === g && bySec[s.id].length);
+      if (!secsIn.length) continue;
+      html += `<h3 class="ckg"><span>${GROUPS[g]}</span><span class="ckn" data-ckg="${g}"></span></h3>`;
+      for (const s of secsIn) {
+        html += `<details class="ck"><summary><div class="ckhead"><span>${esc(secName(s))}</span><span class="ckn" data-ckc="${s.id}"></span></div><div class="ckbar"><i data-ckb="${s.id}"></i></div></summary><div class="ckrows">`;
+        for (const el of bySec[s.id]) {
+          const k = el.dataset.k, on = !!done[k];
+          html += `<div class="ckrow${on ? ' isdone' : ''}"><label><input type="checkbox" data-ck="${esc(k)}"${on ? ' checked' : ''}><span>${esc(head(el))}</span></label><a class="go" href="#${esc(k)}">Kholo</a></div>`;
+        }
+        html += '</div></details>';
+      }
+    }
+    list.innerHTML = html;
+    for (const cb of $$('input[data-ck]', list)) {
+      const k = cb.dataset.ck;
+      ckCbs[k] = cb; ckRows[k] = cb.closest('.ckrow');
+      cb.addEventListener('change', () => setDone(k, cb.checked));
+    }
+    list.addEventListener('click', e => {
+      const a = e.target.closest('a.go');
+      if (!a) return;
+      e.preventDefault();
+      const el = document.getElementById(a.getAttribute('href').slice(1));
+      if (!el) return;
+      if (el.tagName === 'DETAILS') el.open = true;
+      el.scrollIntoView({ block: 'start' });
+    });
+    const hb = $('#ckdone');
+    const applyHide = on => { root.classList.toggle('hidedone', on); hb.textContent = on ? 'Padhe hue dikhao' : 'Padhe hue chhupao'; };
+    applyHide(!!store.get('ip.ckhide', false));
+    hb.addEventListener('click', () => { const on = !root.classList.contains('hidedone'); applyHide(on); store.set('ip.ckhide', on); });
+    let ckAll = false;
+    $('#ckopen').addEventListener('click', e => {
+      ckAll = !ckAll;
+      for (const d of $$('details.ck', list)) d.open = ckAll;
+      e.target.textContent = ckAll ? 'Sab sections band karo' : 'Sab sections kholo';
+    });
+    progress();
+  }
 
   // open a topic when jumping to it
   const openTarget = () => {
@@ -2152,6 +2255,7 @@ var richest = employees.MaxBy(e =&gt; e.Salary);</code></pre></div>
       s.classList.toggle('hide', !!t && n === 0);
       shown += n;
     }
+    $('#checklist').classList.toggle('hide', !!t);
     empty.classList.toggle('hide', !t || shown > 0);
   };
   q.addEventListener('input', filter);
@@ -2171,6 +2275,59 @@ var richest = employees.MaxBy(e =&gt; e.Salary);</code></pre></div>
       catch { b.textContent = 'Copy nahi hua'; }
       setTimeout(() => { b.textContent = 'Copy'; }, 1500);
     });
+  }
+
+  // ---------- resume where I left off ----------
+  // Remember the topic nearest the top of the screen (and how far from the top it was),
+  // plus which topics were open. Anchoring to a topic keeps it right even if layout above changes.
+  {
+    const POS = 'ip.pos', OPEN = 'ip.open';
+    const cand = [...secs, ...tracked].filter(el => el.id).sort((a, b) => (a.compareDocumentPosition(b) & 4) ? -1 : 1);
+    let ready = false;
+    const savePos = () => {
+      if (!ready) return;
+      let a = null;
+      for (const el of cand) {
+        const r = el.getBoundingClientRect();
+        if (!r.height) continue;
+        if (r.top <= 10) a = { id: el.id, off: Math.round(r.top) }; else break;
+      }
+      store.set(POS, { y: Math.round(scrollY), a });
+    };
+    let st;
+    addEventListener('scroll', () => { clearTimeout(st); st = setTimeout(savePos, 300); }, { passive: true });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') savePos(); });
+    addEventListener('pagehide', savePos);
+
+    let ot;
+    document.addEventListener('toggle', e => {
+      const d = e.target;
+      if (!(d instanceof HTMLDetailsElement) || !d.dataset.k || q.value.trim()) return;
+      clearTimeout(ot);
+      ot = setTimeout(() => store.set(OPEN, $$('details.qa[open][data-k]').map(x => x.dataset.k)), 300);
+    }, true);
+
+    const saved = store.get(POS, null);
+    if (location.hash || !saved || !(saved.a || saved.y > 50)) { ready = true; }
+    else {
+      for (const id of store.get(OPEN, [])) { const d = document.getElementById(id); if (d && d.tagName === 'DETAILS') d.open = true; }
+      let touched = false;
+      for (const ev of ['wheel', 'touchstart', 'keydown', 'mousedown']) addEventListener(ev, () => { touched = true; }, { once: true, passive: true });
+      const goTo = () => {
+        let y = saved.y || 0;
+        const el = saved.a && document.getElementById(saved.a.id);
+        if (el) y = el.getBoundingClientRect().top + scrollY - saved.a.off;
+        scrollTo({ top: Math.max(0, y), behavior: 'instant' });
+      };
+      goTo();
+      ready = true;
+      // fonts and images can shift layout a little: re-apply once, unless I already started scrolling
+      const settle = () => { if (!touched) goTo(); };
+      document.fonts?.ready.then(settle);
+      addEventListener('load', settle);
+      const el = saved.a && document.getElementById(saved.a.id);
+      if (el) toast('Wahin se shuru: ' + (el.tagName === 'SECTION' ? secName(el) : head(el)));
+    }
   }
 
   // ---------- PWA: install + offline ----------

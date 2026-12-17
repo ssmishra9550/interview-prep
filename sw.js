@@ -1,5 +1,5 @@
 // Offline support. Bump VERSION whenever you publish new content.
-const VERSION = 'ip-v1';
+const VERSION = 'ip-v2';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

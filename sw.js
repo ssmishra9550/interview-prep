@@ -1,5 +1,5 @@
 // Offline support. Bump VERSION whenever you publish new content.
-const VERSION = 'ip-v2';
+const VERSION = 'ip-v3';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -17,6 +17,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
+  // Sync calls to the GitHub API must always hit the network, never the cache.
+  if (new URL(req.url).hostname === 'api.github.com') return;
 
   // Page: network first so new content shows up, cache when offline.
   if (req.mode === 'navigate') {

@@ -163,6 +163,15 @@ details.ck[open] .ckhead::before{content:"\25BE"}
 .ckrow input:checked+span{color:var(--mute);text-decoration:line-through}
 .ckrow a.go{flex:none;font-size:13px;font-weight:600;padding:10px;color:var(--em);text-decoration:none}
 .hidedone .ckrow.isdone{display:none}
+#syncline{margin:10px 0 0;font-size:14px;color:var(--mute);max-width:none}
+#syncline a{color:var(--em);font-weight:600}
+.syncbox{border:1px solid var(--line);background:var(--card);border-radius:4px;padding:14px 16px;margin:14px 0}
+.syncbox h3{margin:0 0 6px;font-size:18px}
+.syncbox p,.syncbox ol{max-width:none;font-size:15px}
+.syncbox ol{padding-left:1.3em;margin:8px 0}
+.syncbox input[type=password]{width:100%;min-height:44px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:4px;margin:6px 0 10px;box-sizing:border-box}
+#syncstate.err{color:#b42318;font-weight:600}
+.syncbox [hidden]{display:none!important}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -174,6 +183,7 @@ details.ck[open] .ckhead::before{content:"\25BE"}
 <h2>Syllabus checklist</h2>
 <div id="ckmain" aria-live="polite"></div>
 <div class="btnrow"><button type="button" id="ckdone">Padhe hue chhupao</button><button type="button" id="ckopen">Sab sections kholo</button></div>
+<p id="syncline"></p>
 <div id="cklist"></div>
 </div>
 </section>
@@ -1961,7 +1971,21 @@ var richest = employees.MaxBy(e =&gt; e.Salary);</code></pre></div>
 <section class="band" id="mynotes" data-keep>
 <div class="wrap">
 <h2>Mere notes</h2>
-<p>Aapke saare notes ek jagah. Notes isi phone ya browser mein save hote hain. Dusre device par le jaane ke liye Export karo aur wahan Import karo.</p>
+<p>Aapke saare notes ek jagah. Notes aur ticks isi device ke browser mein save hote hain. Sab devices par ek jaisa rakhne ke liye neeche Auto sync on karo. Export/Import backup ke liye hai.</p>
+<div class="syncbox" id="syncbox">
+<h3>Auto sync (phone aur laptop)</h3>
+<p id="syncstate"></p>
+<div id="syncsetup" hidden>
+<ol>
+<li>Ye link kholo aur GitHub par login karo: <a href="https://github.com/settings/tokens/new?description=interview-prep-sync&amp;scopes=gist" target="_blank" rel="noopener">token banao</a>. Wahan sirf <b>gist</b> ka tick hona chahiye. Neeche "Generate token" dabao.</li>
+<li>Jo token dikhe (ghp_ se shuru) usse copy karke yahan paste karo. Har device par ek baar.</li>
+</ol>
+<input type="password" id="synctoken" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ghp_… token yahan paste karo" aria-label="GitHub token">
+<div class="btnrow"><button type="button" id="syncgo">Sync shuru karo</button><button type="button" id="synccancel">Cancel</button></div>
+<p class="note">Token sirf is device ke browser mein rehta hai aur sirf aapke GitHub ko jaata hai. Ye aapke GitHub mein ek secret gist banata hai jisme ticks aur notes rehte hain. Gist ka link kisi ko mat dena.</p>
+</div>
+<div class="btnrow"><button type="button" id="syncon">Auto sync on karo</button><button type="button" id="syncnow" hidden>Abhi sync karo</button><button type="button" id="syncoff" hidden>Sync band karo</button></div>
+</div>
 <div class="btnrow">
 <button type="button" id="exp">Export notes (file)</button>
 <label class="btn" for="imp">Import notes</label><input type="file" id="imp" accept="application/json,.json" hidden>
@@ -1989,6 +2013,8 @@ var richest = employees.MaxBy(e =&gt; e.Salary);</code></pre></div>
   };
   let notes = store.get('ip.notes', {});
   let done = store.get('ip.done', {});
+  let dts = store.get('ip.dts', {});      // when each tick was last changed (so an untick can sync too)
+  let ndel = store.get('ip.ndel', {});    // when a note was deleted (so a delete can sync too)
 
   const toastEl = $('#toast');
   let toastT;
@@ -2025,22 +2051,30 @@ var richest = employees.MaxBy(e =&gt; e.Salary);</code></pre></div>
   const grpOf = s => s.id.startsWith('c-') ? 'syl' : PRJ.includes(s.id) ? 'prj' : 'tech';
   const GROUPS = { syl: 'Syllabus (Part C)', tech: 'Tech stack, STAR aur HR (Part B)', prj: 'Projects (Part A)' };
   const topicCbs = {}, ckCbs = {}, ckRows = {};
+  const paintDone = k => {
+    const on = !!done[k];
+    document.getElementById(k)?.classList.toggle('done', on);
+    if (topicCbs[k]) topicCbs[k].checked = on;
+    if (ckCbs[k]) ckCbs[k].checked = on;
+    ckRows[k]?.classList.toggle('isdone', on);
+  };
   const setDone = (k, v) => {
     if (v) done[k] = 1; else delete done[k];
-    store.set('ip.done', done);
-    document.getElementById(k)?.classList.toggle('done', !!v);
-    if (topicCbs[k]) topicCbs[k].checked = !!v;
-    if (ckCbs[k]) ckCbs[k].checked = !!v;
-    ckRows[k]?.classList.toggle('isdone', !!v);
+    dts[k] = Date.now();
+    store.set('ip.done', done); store.set('ip.dts', dts);
+    paintDone(k);
     progress();
+    syncSoon();
   };
 
   // ---------- saving ----------
   const save = (k, text, title, sec) => {
-    if (text.trim()) notes[k] = { t: text, at: Date.now(), title, sec };
-    else delete notes[k];
+    if (text.trim()) { notes[k] = { t: text, at: Date.now(), title, sec }; delete ndel[k]; }
+    else if (notes[k]) { delete notes[k]; ndel[k] = Date.now(); }
     if (!store.set('ip.notes', notes)) toast('Note save nahi hua: storage band hai');
+    store.set('ip.ndel', ndel);
     renderList();
+    syncSoon();
   };
   const editor = (k, title, sec, host, onChange) => {
     const wrap = document.createElement('div');
@@ -2060,6 +2094,12 @@ var richest = employees.MaxBy(e =&gt; e.Salary);</code></pre></div>
         info.textContent = 'Saved ' + new Date().toLocaleTimeString();
         onChange && onChange();
       }, 400);
+    });
+    // another device changed this note: show it, unless I'm typing in it right now
+    document.addEventListener('ip:notes', () => {
+      if (!wrap.isConnected || document.activeElement === ta) return;
+      ta.value = notes[k]?.t || '';
+      info.textContent = notes[k]?.at ? 'Last saved ' + new Date(notes[k].at).toLocaleString() : 'Likhte hi apne aap save hota hai';
     });
     wrap.append(ta, info);
     host.append(wrap);
@@ -2087,6 +2127,7 @@ var richest = employees.MaxBy(e =&gt; e.Salary);</code></pre></div>
       btn.classList.toggle('has', has);
     };
     cb.addEventListener('change', () => setDone(k, cb.checked));
+    document.addEventListener('ip:notes', label);
     btn.addEventListener('click', () => {
       if (ed) { ed.wrap.remove(); ed = null; label(); return; }
       ed = editor(k, title, secName(sec), box, label);
@@ -2224,8 +2265,8 @@ var richest = employees.MaxBy(e =&gt; e.Salary);</code></pre></div>
         if (!v || typeof v.t !== 'string') continue;
         if (!notes[k] || (v.at || 0) > (notes[k].at || 0)) { notes[k] = v; n++; }
       }
-      for (const k of Object.keys(data.done || {})) done[k] = 1;
-      store.set('ip.notes', notes); store.set('ip.done', done);
+      for (const k of Object.keys(data.done || {})) if (!done[k]) { done[k] = 1; dts[k] = Date.now(); }
+      store.set('ip.notes', notes); store.set('ip.done', done); store.set('ip.dts', dts);
       toast(`${n} notes import hue. Page reload ho raha hai…`);
       setTimeout(() => location.reload(), 1200);
     } catch { toast('Ye file sahi notes file nahi hai'); }
@@ -2236,6 +2277,155 @@ var richest = employees.MaxBy(e =&gt; e.Salary);</code></pre></div>
     try { await navigator.clipboard.writeText(txt || '(koi note nahi)'); toast('Saare notes copy ho gaye'); }
     catch { toast('Copy nahi hua'); }
   });
+
+  // ---------- auto sync through a secret GitHub gist ----------
+  // Every device keeps its own copy and merges with the gist: for each tick or note the newest change wins,
+  // nothing is ever dropped just because it is missing on the other side.
+  const S = { token: 'ip.sync.token', gist: 'ip.sync.gist', last: 'ip.sync.last', file: 'interview-prep-sync.json' };
+  const lsGet = k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
+  const lsSet = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch { /* storage blocked */ } };
+  const gh = (path, opt = {}) => fetch('https://api.github.com' + path, {
+    ...opt, cache: 'no-store',
+    headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + lsGet(S.token), ...(opt.body ? { 'Content-Type': 'application/json' } : {}) }
+  });
+  const clean = r => {
+    const o = { notes: {}, done: {}, ndel: {} };
+    for (const [k, v] of Object.entries(r?.notes || {})) if (v && typeof v.t === 'string') o.notes[k] = { t: v.t, at: +v.at || 0, title: String(v.title || ''), sec: String(v.sec || '') };
+    for (const [k, v] of Object.entries(r?.done || {})) if (v && typeof v === 'object') o.done[k] = { v: v.v ? 1 : 0, at: +v.at || 0 };
+    for (const [k, v] of Object.entries(r?.ndel || {})) if (+v) o.ndel[k] = +v;
+    return o;
+  };
+  const pack = () => {
+    const d = {};
+    for (const k of new Set([...Object.keys(done), ...Object.keys(dts)])) d[k] = { v: done[k] ? 1 : 0, at: dts[k] || 1 };
+    return clean({ notes, done: d, ndel });
+  };
+  const sorted = (_, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)) : v;
+  const norm = o => JSON.stringify(o, sorted);
+  const merge = (L, R) => {
+    const out = { notes: {}, done: {}, ndel: {} };
+    for (const k of new Set([...Object.keys(L.done), ...Object.keys(R.done)])) {
+      const a = L.done[k], b = R.done[k];
+      out.done[k] = !a ? b : !b ? a : b.at > a.at ? b : a;
+    }
+    for (const k of new Set([...Object.keys(L.notes), ...Object.keys(R.notes), ...Object.keys(L.ndel), ...Object.keys(R.ndel)])) {
+      const c = [];
+      for (const s of [L, R]) {
+        if (s.notes[k]) c.push({ ts: s.notes[k].at, note: s.notes[k] });
+        if (s.ndel[k]) c.push({ ts: s.ndel[k], del: true });
+      }
+      const best = c.reduce((x, y) => y.ts > x.ts ? y : x);
+      if (best.del) out.ndel[k] = best.ts; else out.notes[k] = best.note;
+    }
+    return out;
+  };
+  const refreshUI = () => {
+    for (const el of tracked) paintDone(el.dataset.k);
+    renderList(); progress();
+    document.dispatchEvent(new Event('ip:notes'));
+  };
+  const applyMerged = m => {
+    notes = m.notes; ndel = m.ndel; done = {}; dts = {};
+    for (const [k, d] of Object.entries(m.done)) { dts[k] = d.at; if (d.v) done[k] = 1; }
+    store.set('ip.notes', notes); store.set('ip.ndel', ndel); store.set('ip.done', done); store.set('ip.dts', dts);
+    refreshUI();
+  };
+
+  let lastErr = '', busy = false, again = false, lastTry = 0, syncT;
+  const setStatus = msg => {
+    const on = !!lsGet(S.token);
+    const lastAt = +lsGet(S.last);
+    const time = lastAt ? new Date(lastAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+    let txt;
+    if (!on) txt = 'Auto sync band hai. Ticks aur notes sirf is device par hain.';
+    else if (msg) txt = msg;
+    else if (lastErr) txt = lastErr;
+    else txt = 'Auto sync on hai' + (time ? ' · last sync ' + time : '');
+    const st = $('#syncstate'); st.textContent = txt; st.classList.toggle('err', on && !msg && !!lastErr);
+    const line = $('#syncline');
+    line.innerHTML = on ? `Sync: ${esc(msg || (lastErr ? 'dikkat, ' : 'on') + (!msg && !lastErr && time ? ' · ' + time : ''))} · <a href="#mynotes">settings</a>` : `<a href="#mynotes">Phone aur laptop mein auto sync on karo</a>`;
+    $('#syncon').hidden = on; $('#syncnow').hidden = !on; $('#syncoff').hidden = !on;
+  };
+  const findGist = async () => {
+    const id = lsGet(S.gist);
+    if (id) return id;
+    for (let page = 1; page <= 5; page++) {
+      const r = await gh(`/gists?per_page=100&page=${page}`);
+      if (r.status === 401) throw new Error('auth');
+      if (!r.ok) throw new Error('http' + r.status);
+      const list = await r.json();
+      const g = list.find(x => x.files && x.files[S.file]);
+      if (g) { lsSet(S.gist, g.id); return g.id; }
+      if (list.length < 100) break;
+    }
+    return '';
+  };
+  const sync = async () => {
+    if (!lsGet(S.token)) { setStatus(); return; }
+    if (busy) { again = true; return; }
+    busy = true; lastTry = Date.now(); setStatus('sync ho raha hai…');
+    try {
+      let id = await findGist(), remote = null;
+      if (id) {
+        const r = await gh('/gists/' + id);
+        if (r.status === 404) { lsSet(S.gist, ''); id = ''; }
+        else if (r.status === 401) throw new Error('auth');
+        else if (!r.ok) throw new Error('http' + r.status);
+        else {
+          const f = (await r.json()).files?.[S.file];
+          if (f) {
+            const text = f.truncated ? await (await fetch(f.raw_url)).text() : f.content;
+            try { remote = clean(JSON.parse(text)); } catch { throw new Error('bad'); }   // never overwrite what we cannot read
+          }
+        }
+      }
+      const local = pack();
+      const merged = remote ? merge(local, remote) : local;
+      if (norm(merged) !== norm(local)) applyMerged(merged);
+      if (!remote || norm(merged) !== norm(remote)) {
+        const files = { [S.file]: { content: JSON.stringify({ app: 'interview-prep', v: 1, ...merged }) } };
+        const r = id
+          ? await gh('/gists/' + id, { method: 'PATCH', body: JSON.stringify({ files }) })
+          : await gh('/gists', { method: 'POST', body: JSON.stringify({ description: 'interview-prep sync', public: false, files }) });
+        if (r.status === 401 || r.status === 403 || r.status === 404) throw new Error('auth');
+        if (!r.ok) throw new Error('http' + r.status);
+        if (!id) lsSet(S.gist, (await r.json()).id);
+      }
+      lastErr = ''; lsSet(S.last, String(Date.now()));
+    } catch (e) {
+      const m = String(e.message || e);
+      lastErr = m === 'auth' ? 'Token galat ya expire ho gaya. "Sync band karo" dabake naya token lagao.'
+        : m === 'bad' ? 'Sync file padhi nahi gayi, isliye kuch overwrite nahi kiya.'
+        : e instanceof TypeError ? 'Offline hai. Internet aate hi apne aap sync ho jayega.'
+        : 'Sync nahi hua (' + m + '). Thodi der baad apne aap dobara try hoga.';
+    } finally {
+      busy = false; setStatus();
+      if (again) { again = false; syncSoon(); }
+    }
+  };
+  function syncSoon() { clearTimeout(syncT); if (lsGet(S.token)) syncT = setTimeout(sync, 2500); }
+
+  $('#syncon').addEventListener('click', () => { $('#syncsetup').hidden = false; $('#syncon').hidden = true; $('#synctoken').focus(); });
+  $('#synccancel').addEventListener('click', () => { $('#syncsetup').hidden = true; $('#synctoken').value = ''; setStatus(); });
+  $('#syncgo').addEventListener('click', () => {
+    const t = $('#synctoken').value.trim();
+    if (!/^(ghp_|github_pat_)?[A-Za-z0-9_]{20,}$/.test(t)) { toast('Ye token jaisa nahi lag raha. Poora copy karke paste karo'); return; }
+    lsSet(S.token, t); lsSet(S.gist, ''); lastErr = '';
+    $('#synctoken').value = ''; $('#syncsetup').hidden = true;
+    sync();
+  });
+  $('#syncnow').addEventListener('click', sync);
+  $('#syncoff').addEventListener('click', () => {
+    lsSet(S.token, ''); lsSet(S.gist, ''); lsSet(S.last, ''); lastErr = '';
+    setStatus(); toast('Sync band. Data is device par waise hi rahega');
+  });
+  const pull = () => { if (document.visibilityState === 'visible' && navigator.onLine !== false && Date.now() - lastTry > 20000) sync(); };
+  document.addEventListener('visibilitychange', pull);
+  addEventListener('focus', pull);
+  addEventListener('online', () => sync());
+  setInterval(pull, 60000);
+  setStatus();
+  sync();
 
   // ---------- search ----------
   const q = $('#q'), empty = $('#empty');
